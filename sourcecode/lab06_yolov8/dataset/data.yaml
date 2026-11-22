@@ -1,0 +1,5 @@
+path: D:/CSST106/sourcecode/lab06_yolov8/dataset
+train: images/train
+val: images/val
+nc: 3
+names: ['person', 'car', 'bottle']

@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Node (docx tooling)
+node_modules/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Large / regenerable ML artifacts
+outputs/datasets/
+outputs/previews/
+**/*.pt
+**/runs/
+**/ultralytics/
+yolo11n.pt
+
+# Local scratch / caches
+outputs/_*.txt
+*.log
+*.cache
+assets/lab01_results/_preview_test.*

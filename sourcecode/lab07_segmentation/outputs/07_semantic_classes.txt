@@ -1,0 +1,2 @@
+inference_seconds=5.06
+classes=6:bus, 15:person

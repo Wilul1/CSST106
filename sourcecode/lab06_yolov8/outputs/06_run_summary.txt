@@ -1,0 +1,5 @@
+model=yolo11n
+epochs=15
+best_weights=D:\CSST106\sourcecode\lab06_yolov8\runs\detect\train\weights\best.pt
+dataset=D:\CSST106\sourcecode\lab06_yolov8\dataset\data.yaml
+note=Lab filename says YOLOv8; guide body uses YOLOv11 — used yolo11n.pt

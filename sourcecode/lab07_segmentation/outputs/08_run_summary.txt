@@ -1,0 +1,4 @@
+﻿note=Library DOCX normalized to Exercise No. 7 / Segmentation spelling
+methods=otsu,adaptive_threshold,region_growing,watershed,canny_contours,deeplabv3_resnet50
+semantic_model=torchvision deeplabv3_resnet50 (COCO/VOC pretrained)
+

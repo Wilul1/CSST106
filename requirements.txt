@@ -6,4 +6,5 @@ matplotlib>=3.8.0
 scikit-learn>=1.3.0
 ultralytics>=8.3.0
 scikit-image>=0.22.0
-pymupdf>=1.24.0pywin32>=306; platform_system=="Windows"
+pymupdf>=1.24.0
+pywin32>=306; platform_system == "Windows"

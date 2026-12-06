@@ -13,6 +13,9 @@ from __future__ import annotations
 
 import hashlib
 import re
+import shutil
+import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -89,7 +92,9 @@ def preview_cache_key(document: DocumentInfo) -> str:
         stamp = f"{stat.st_size}:{stat.st_mtime_ns}"
     except OSError:
         stamp = "missing"
-    digest = hashlib.sha256(f"{safe_name}|{stamp}".encode("utf-8")).hexdigest()[:20]
+    # Bump the cache namespace when conversion behavior changes so older,
+    # low-fidelity previews are never reused after a converter upgrade.
+    digest = hashlib.sha256(f"docx-preview-v2|{safe_name}|{stamp}".encode("utf-8")).hexdigest()[:20]
     return f"{safe_name[:48]}_{digest}"
 
 
@@ -223,15 +228,71 @@ def _convert_docx_to_pdf_with_pymupdf(source: Path, dest_pdf: Path) -> None:
     tmp.replace(dest_pdf)
 
 
+def _libreoffice_available() -> bool:
+    """Return whether LibreOffice's headless converter is installed."""
+    return shutil.which("soffice") is not None or shutil.which("libreoffice") is not None
+
+
+def _convert_docx_to_pdf_with_libreoffice(source: Path, dest_pdf: Path) -> None:
+    """Convert DOCX with LibreOffice to preserve Word-like layout on Linux."""
+    executable = shutil.which("soffice") or shutil.which("libreoffice")
+    if executable is None:
+        raise RuntimeError("LibreOffice is not installed.")
+
+    # Isolate the temporary LibreOffice profile to avoid lock collisions
+    # between concurrent Streamlit sessions.
+    with tempfile.TemporaryDirectory(prefix="visionlab-lo-") as temp_root:
+        temp_dir = Path(temp_root)
+        output_dir = temp_dir / "output"
+        profile_dir = temp_dir / "profile"
+        output_dir.mkdir()
+        profile_dir.mkdir()
+        command = [
+            executable,
+            f"-env:UserInstallation={profile_dir.as_uri()}",
+            "--headless",
+            "--convert-to",
+            "pdf",
+            "--outdir",
+            str(output_dir),
+            str(source.resolve()),
+        ]
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        generated_pdf = output_dir / f"{source.stem}.pdf"
+        if result.returncode != 0 or not generated_pdf.is_file():
+            details = (result.stderr or result.stdout or "No converter output").strip()
+            raise RuntimeError(f"LibreOffice DOCX conversion failed: {details}")
+
+        dest_pdf.parent.mkdir(parents=True, exist_ok=True)
+        temporary_pdf = dest_pdf.with_suffix(".pdf.tmp")
+        temporary_pdf.write_bytes(generated_pdf.read_bytes())
+        temporary_pdf.replace(dest_pdf)
+
+
 def _convert_docx_to_pdf(source: Path, dest_pdf: Path) -> None:
-    """Prefer Microsoft Word for true Word-like pages; fall back to PyMuPDF."""
+    """Prefer Word, then LibreOffice, and use PyMuPDF only as last resort."""
     if _word_available():
         try:
             _convert_docx_to_pdf_with_word(source, dest_pdf)
             return
         except Exception:
-            # Fall through to PyMuPDF if Word automation fails.
+            # Try LibreOffice if Word automation is unavailable or fails.
             pass
+
+    if _libreoffice_available():
+        try:
+            _convert_docx_to_pdf_with_libreoffice(source, dest_pdf)
+            return
+        except Exception:
+            # Keep previews available if LibreOffice cannot convert this file.
+            pass
+
     _convert_docx_to_pdf_with_pymupdf(source, dest_pdf)
 
 

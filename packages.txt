@@ -1,2 +1,6 @@
 libgl1
 libglib2.0-0
+libreoffice-writer
+fonts-liberation
+fonts-crosextra-carlito
+fonts-crosextra-caladea
